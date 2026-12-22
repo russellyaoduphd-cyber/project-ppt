@@ -1,14 +1,376 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
-
-\title{project ppt}
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,array,tabularx,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usefonttheme[onlymath]{serif}
+\definecolor{navy}{HTML}{14345A}
+\definecolor{ink}{HTML}{192C40}
+\definecolor{teal}{HTML}{006F6A}
+\definecolor{rust}{HTML}{AB412D}
+\definecolor{muted}{HTML}{4D6277}
+\definecolor{rulegray}{HTML}{C9D6E0}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{alerted text}{fg=teal}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{3.4mm}\insertframetitle\par
+  \vspace{1.3mm}{\color{teal}\hrule height 0.9pt}}
+\setbeamertemplate{footline}{\hspace{9mm}\color{muted}\footnotesize
+  \insertsectionhead\hfill\insertframenumber\,/\,\inserttotalframenumber\hspace{9mm}\vspace{3mm}}
+\setbeamertemplate{itemize item}{\color{teal}\raisebox{1pt}{\small$\blacktriangleright$}}
+\newcommand{\key}[1]{{\color{teal}\bfseries #1}}
+\newcommand{\bad}[1]{{\color{rust}#1}}
+\newcommand{\src}[2]{\par\vspace{5mm}{\footnotesize\color{muted}\href{#1}{#2}}\par}
+\newcommand{\focus}[1]{\par\vspace{4mm}{\large\color{navy}\bfseries #1\par}}
+\newcommand{\profit}{r_t+b_{t+1}-b_t}
+\newcommand{\income}{r_t+b_{t+1}}
+\newcommand{\revenue}{\sum_{\text{wins}}(r_t+b_{t+1})}
+\tikzset{flow/.style={-{Stealth[length=2.5mm]},line width=1.1pt,navy},
+ cash/.style={flow,teal},agent/.style={font=\bfseries\large,text=navy,inner sep=2pt},
+ pointdot/.style={circle,inner sep=0pt,minimum size=4.6pt,fill=teal}}
+\title{Can Economic Learning Preserve Cooperation?}
+\subtitle{Bidding and agent survival in Economy of Minds}
 \author{Qining Shen}
 \date{December 2026}
-
 \begin{document}
 
-\maketitle
+\begin{frame}[plain]
+\vfill
+{\color{teal}\large LEMAS \enspace$\cdot$\enspace Final Project\par}
+\vspace{6mm}
+{\color{navy}\bfseries\fontsize{25}{29}\selectfont
+Can Economic Learning\\Preserve Cooperation?\par}
+\vspace{4mm}
+{\large\insertsubtitle\par}
+\vspace{9mm}
+{\color{teal}\hrule height 1pt}
+\vspace{4mm}
+{\large\textbf{\insertauthor}\hfill\color{muted}\insertdate\par}
+\vfill
+\end{frame}
 
-\section{Introduction}
+\section{Economy of Minds}
+\begin{frame}{How does a team coordinate without a manager?}
+\large
+\renewcommand{\arraystretch}{1.7}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+\textbf{Question} & \textbf{Economy of Minds (EoM)}\\
+\midrule
+Who acts next? & \key{Auction.} The highest eligible bid wins.\\
+Who gets credit? & \key{Payment.} The next winner pays its bid.\\
+Who stays on the team? & \key{Selection.} Wealth determines survival.\\
+\bottomrule
+\end{tabular*}
+\src{https://arxiv.org/abs/2606.02859}{Qi et al. (2026), \emph{Economy of Minds}, Section 2.}
+\end{frame}
 
+\begin{frame}{Actions move forward and payments move back}
+\centering
+\begin{tikzpicture}
+\foreach \x/\a/\n in {0/Planner/1,3.7/Deriver/2,7.4/Verifier/3,11.1/Answerer/4}{
+  \node[agent] (a\n) at (\x,0) {\a};
+}
+\foreach \i/\j/\pay in {1/2/0.4,2/3/0.7,3/4/0.6}{
+ \draw[flow] ([xshift=3mm]a\i.north) -- ++(0,.52) -| ([xshift=-3mm]a\j.north);
+ \draw[cash] ([xshift=-3mm]a\j.south) -- ++(0,-.58) -| ([xshift=3mm]a\i.south);
+ \path (a\i) -- (a\j) node[midway,below=8.5mm,text=teal,font=\bfseries] {\pay};
+}
+\end{tikzpicture}
+\vspace{2mm}
+\[
+  \text{Trading profit} =
+  \underbrace{r_t}_{\text{reward}}
+   +\underbrace{b_{t+1}}_{\text{next bid}}
+   -\underbrace{b_t}_{\text{own bid}}
+\]
+\large
+The Verifier corrects an error but loses money.
+\(\bad{0+0.6-0.7=-0.1}\).
+\end{frame}
+
+\begin{frame}{Four ways economic selection can go wrong}
+\renewcommand{\arraystretch}{1.36}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{navy}}l@{\hspace{6mm}}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Credit assignment & A useful correction can cost the Verifier money.\\\midrule
+Bid dynamics & The Verifier bids the same amount whether the derivation is correct or wrong.\\\midrule
+Prompt mutation & In our GEPA trials, a better response from one agent did not always improve the team's answer.\\\midrule
+Population dynamics & Losing one agent can leave the team unable to use another agent's work.\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\section{Preserving cooperation}
+\begin{frame}{Can a perfect team lose an essential member?}
+\large
+\textbf{During training}, every agent pays rent periodically. The system removes bankrupt agents and can generate new ones by editing prompts.
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}
+\node[agent] (a) at (0,0) {Derive};
+\node[agent] (b) at (3.3,0) {Verify};
+\node[agent] (c) at (6.6,0) {Answer};
+\node[agent,text=teal] (d) at (10.3,0) {Success};
+\draw[flow] (a)--(b);\draw[flow] (b)--(c);\draw[cash] (c)--(d);
+\node[agent] (e) at (0,-1.12) {Derive};
+\node[agent,text=rust] (f) at (3.3,-1.12) {Missing};
+\node[agent,text=muted] (g) at (6.6,-1.12) {Answer};
+\node[agent,text=rust] (h) at (10.3,-1.12) {Failure};
+\draw[flow] (e)--(f);\draw[flow,dashed,muted] (f)--(g);\draw[flow,rust] (g)--(h);
+\end{tikzpicture}
+\end{center}
+\key{Suppose every member is essential and has no replacement.}
+\end{frame}
+
+\section{Learning to bid}
+\begin{frame}{How should agents adjust their bids?}
+\large
+EoM fixes each agent's bid after its first auction.
+\vspace{4mm}
+
+\key{Temporal difference (TD) bidding}
+\[
+  \underbrace{b_{\rm new}}_{\text{same agent}}
+    = b_t + \alpha\bigl(
+      \underbrace{\color{teal}\income}_{\text{income}}
+       - b_t\bigr)
+\]
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item \(b_{t+1}\) is the next winner's payment, zero at the last step.
+\item A profit raises the bid. A loss lowers it.
+\end{itemize}
+\src{https://doi.org/10.1023/A:1007593124513}{Baum (1999), \emph{Toward a Model of Intelligence as an Economy of Agents}, Section 3.2.}
+\end{frame}
+
+\begin{frame}{The TD error equals the trading profit}
+\large
+\[
+\begin{aligned}
+b_{\rm new}-b_t &= \alpha\,(\color{teal}{\profit}\color{ink}),\\[3pt]
+\text{Trading profit} &= \phantom{\alpha\,(}\color{teal}{\profit}.
+\end{aligned}
+\]
+\textbf{Proof.} Sum over one agent's wins at a fixed learning rate \(\alpha>0\).
+\[
+ \sum_{\text{wins}}(\profit)
+  =\frac{1}{\alpha}\sum_{\text{wins}}(b_{\rm new}-b_t)
+  =\frac{b_{\rm final}-b_{\rm initial}}{\alpha}.
+\]
+\key{All intermediate bids cancel.}
+\end{frame}
+
+\begin{frame}{Bounded TD bids imply eventual bankruptcy}
+\textbf{Theorem.} With only trading and recurring rent \(\rho>0\), an agent with finite wealth, bounded TD bids and a fixed rate \(\alpha>0\) must go bankrupt.
+\vspace{3mm}
+
+\textbf{Proof.} Add trading profits to initial wealth, then subtract rent.
+\[
+ W_{\rm final} =
+ \underbrace{W_{\rm initial}
+    +\frac{b_{\rm final}-b_{\rm initial}}{\alpha}}_{\text{bounded above}}
+ -\underbrace{\text{total rent}}_{\text{grows without bound}} .
+\]
+\medskip
+Eventually \(W_{\rm final}\leq 0\), even if every task succeeds.
+\focus{The proof does not require bid convergence.}
+\end{frame}
+
+\begin{frame}{A perfect record can still end in bankruptcy}
+\begin{columns}[onlytextwidth,c]
+\begin{column}{.58\textwidth}
+\begin{tikzpicture}[x=.097cm,y=.96cm]
+\foreach \y in {0,1,2,3}{
+ \draw[rulegray] (0,\y)--(72,\y);
+ \node[left,muted,font=\small] at (0,\y) {\y};
+}
+\draw[muted] (0,3.35)--(0,0)--(73,0);
+\foreach \x in {0,20,40,60,70}{
+ \draw[muted] (\x,0)--++(0,-.08) node[below,font=\small] {\x};
+}
+\node[above right,navy,font=\bfseries] at (0,3.35) {Wealth after rent};
+\node[below,muted,font=\small] at (36,-.46) {Episode};
+\draw[teal,very thick] plot[domain=0:70,samples=71] (\x,{3.5-2.5*pow(.8,\x)-.05*\x});
+\node[pointdot,fill=rust] at (70,0) {};
+\draw[flow,rust,thin] (65,1.48)--(70,.12);
+\node[above left,rust,font=\bfseries] at (70,1.45) {Bankruptcy};
+\end{tikzpicture}
+\end{column}
+\begin{column}{.39\textwidth}
+\textbf{Last agent}\\[2mm]
+Reward \(=1\) every episode\\[1.5mm]
+Initial bid \(=0.5\)\\[1.5mm]
+Initial wealth \(=1\)\\[1.5mm]
+\(\alpha=0.2\)\\[1.5mm]Rent per episode \(=0.05\)\\[4mm]
+\bad{\textbf{Bankrupt after 70 wins.}}
+\end{column}
+\end{columns}
+\focus{Should an agent pay everything it expects to earn?}
+\end{frame}
+
+\section{Scaled TD bidding}
+\begin{frame}{How much income should an agent keep?}
+\large
+\textbf{Scaled TD} changes the bid target. Payments stay the same.
+\[
+ b_{\rm new}=b_t+\alpha\bigl[
+  {\color{teal}\lambda}(\income)-b_t\bigr],
+ \qquad 0<\lambda<1.
+\]
+\[
+\underbrace{\profit}_{\text{trading profit}}
+ =
+ \frac{b_{\rm new}-b_t}{\alpha}
+  +\underbrace{\color{teal}(1-\lambda)(\income)}_{\text{retained income}} .
+\]
+\medskip
+\[
+ W_{\rm final}=W_{\rm initial}+\frac{b_{\rm final}-b_{\rm initial}}{\alpha}
+  +{\color{teal}(1-\lambda)\revenue}
+  -\text{total rent}.
+\]
+\end{frame}
+
+\begin{frame}{One agent's bid is another agent's income}
+\large
+\textbf{A fixed chain of \(H\) essential agents}
+\vspace{4mm}
+\[
+  A_1\ \longrightarrow\ A_2\ \longrightarrow\ \cdots\
+             \longrightarrow\ A_H\ \longrightarrow\
+             {\color{teal}\text{reward }1}
+\]
+\vspace{2mm}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item Each agent acts once per episode. Every task succeeds.
+\item Only the last agent receives an external reward.
+\item All use the same \(\lambda\) and pay rent \(\rho\) after every episode.
+\end{itemize}
+\focus{Can every agent cover its rent?}
+\end{frame}
+
+\begin{frame}{How far does one dollar travel?}
+\large
+\textbf{Three agents at equilibrium}\hfill \(\lambda=0.8\)
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}
+\foreach \x/\a/\n in {0/House/0,3.0/$A_1$/1,5.9/$A_2$/2,8.8/$A_3$/3,12/Reward/4}{
+  \node[agent] (a\n) at (\x,0) {\a};}
+\foreach \i/\j/\pay in {1/0/0.512,2/1/0.640,3/2/0.800,4/3/1.000}{
+ \draw[cash] (a\i)--node[above=1mm,font=\normalsize\bfseries] {\pay} (a\j);}
+\end{tikzpicture}
+\end{center}
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Agent & Income & Bid & Profit before rent \\
+\midrule
+\(\boldsymbol{A_1}\) & 0.640 & 0.512 & \key{0.128}\\
+\(A_2\) & 0.800 & 0.640 & 0.160\\
+\(A_3\) & 1.000 & 0.800 & 0.200\\
+\bottomrule
+\end{tabular*}
+\end{frame}
+
+\begin{frame}{Why do the bids converge?}
+\textbf{Claim.} For \(0<\alpha\leq 1\), agent \(i\) bids \(b_i^k\to\lambda^{H-i+1}\) as the chain repeats.
+\vspace{3mm}
+
+\textbf{Backward induction.} In episode \(k\), all agents pay before updating their bids.
+\[
+\begin{aligned}
+\text{Last agent}\qquad b_H^{k+1}-\lambda
+&=(1-\alpha)(b_H^k-\lambda)
+  \ \longrightarrow\ 0.\\[4pt]
+\text{Earlier agents}\qquad b_i^{k+1}
+&=(1-\alpha)b_i^k+\alpha\lambda b_{i+1}^k.
+\end{aligned}
+\]
+If \(b_{i+1}^k\to\lambda^{H-i}\), the target \(\lambda b_{i+1}^k\) tends to \(\lambda^{H-i+1}\).
+Each update shrinks the weight of past bids by a factor \(1-\alpha<1\). The bid converges to its target.
+\[
+  {\color{teal} b_1^*=\lambda^H}
+  \qquad \cdots\qquad b_{H-1}^*=\lambda^2\qquad b_H^*=\lambda .
+\]
+\end{frame}
+
+\begin{frame}{The first agent earns the least}
+\large
+At equilibrium, the net profit of agent \(i\) in each episode is
+\[
+ \underbrace{\lambda^{H-i}}_{\text{income}}
+ -\underbrace{\lambda^{H-i+1}}_{\text{bid}}
+ -\underbrace{\rho}_{\text{rent}}
+ = (1-\lambda)\lambda^{H-i}-\rho.
+\]
+\begin{columns}[onlytextwidth,c]
+\begin{column}{.53\textwidth}
+\begin{tikzpicture}[x=6.1cm,y=19cm,font=\footnotesize]
+\foreach \y/\z in {-.10/{-0.10},0/0,.05/0.05}{
+ \draw[rulegray] (0,\y)--(1,\y);
+ \node[left,muted] at (0,\y) {\(\z\)};}
+\draw[muted] (0,.062)--(0,-.10)--(1,-.10);
+\draw[muted] (0,0)--(1,0);
+\foreach \x in {0,0.2,0.5,0.9,1}{
+ \draw[muted] (\x,-.1)--++(0,-.004) node[below] {\x};}
+\draw[teal,very thick] plot[domain=0:1,samples=101] (\x,{(1-\x)*\x*\x-.1});
+\foreach \x in {.2,.9}{\node[pointdot,fill=rust] at (\x,{(1-\x)*\x*\x-.1}) {};}
+\node[pointdot] at (.66667,.048148) {};
+\node[above right,navy,font=\small\bfseries] at (0,.062) {First agent's net profit};
+\node[below,muted,font=\small] at (.5,-.124) {Scaling factor \(\lambda\)};
+\end{tikzpicture}
+\end{column}
+\begin{column}{.43\textwidth}
+\textbf{Three agents, \(\rho=0.1\)}\\[3mm]
+Small \(\lambda\) leaves too little for the first agent.\\[3mm]
+Large \(\lambda\) leaves little profit on each trade.
+\end{column}
+\end{columns}
+\end{frame}
+
+\section{Optimal scaling}
+\begin{frame}{Which bid fraction protects the whole team?}
+\textbf{Objective.} Maximize the lowest net profit across all \(H\geq 2\) agents. Rent is fixed.
+\[
+\max_{0<\lambda<1}\ \min_{1\leq i\leq H}
+  \bigl[(1-\lambda)\lambda^{H-i}-\rho\bigr]
+ =\max_{0<\lambda<1}\bigl[(1-\lambda)\lambda^{H-1}-\rho\bigr].
+\]
+\textbf{Proof.} The minimum occurs at \(i=1\). Differentiate its profit.
+\[
+ \frac{d}{d\lambda}\bigl[(1-\lambda)\lambda^{H-1}-\rho\bigr]
+    =\lambda^{H-2}\bigl(H-1-H\lambda\bigr).
+\]
+The derivative changes from positive to negative at
+\[
+ \color{teal}{\boxed{\displaystyle\lambda^*=\frac{H-1}{H}}}.
+\]
+\end{frame}
+
+\begin{frame}{When can every agent stay on the team?}
+\large
+At equilibrium, the first agent sets the rent limit for the team.
+\[
+ \rho\leq (1-\lambda)\lambda^{H-1}
+ \quad \xrightarrow{\ \lambda^*=(H-1)/H\ }\quad
+ \boxed{\rho\leq \frac{1}{H}\left(1-\frac{1}{H}\right)^{H-1}} 
+\]
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}r@{\hspace{10mm}}r@{\hspace{10mm}}r@{}}
+\toprule
+Agents & Optimal fraction & Rent limit per agent\\
+\midrule
+2 & 0.50 & 0.2500\\
+5 & 0.80 & 0.0819\\
+10 & 0.90 & 0.0387\\
+\bottomrule
+\end{tabular}
+\end{center}
+\key{Within this limit, no agent loses wealth at equilibrium.}
+\end{frame}
 \end{document}
